@@ -4,14 +4,9 @@ import json
 import logging
 import re
 import sqlite3
+import os
 from functools import lru_cache
 from pathlib import Path
-
-import dotenv
-import faiss
-import numpy as np
-from openai import OpenAI
-from sentence_transformers import SentenceTransformer
 
 from model import CardAnswer, SearchPlan
 
@@ -118,8 +113,10 @@ def serialize_usage(usage):
 
 @lru_cache(maxsize=1)
 def get_openai_client() -> OpenAI:
-    dotenv.load_dotenv()
-    return OpenAI()
+    from openai import OpenAI
+
+    api_key = os.getenv("OPENAI_API_KEY")
+    return OpenAI(api_key=api_key) if api_key else OpenAI()
 
 
 @lru_cache(maxsize=1)
@@ -129,12 +126,16 @@ def load_card_ids() -> list[int]:
 
 
 @lru_cache(maxsize=1)
-def load_embedding_model() -> SentenceTransformer:
-    return SentenceTransformer("all-MiniLM-L6-v2")
+def load_embedding_model():
+    from fastembed import TextEmbedding
+
+    return TextEmbedding(model_name="sentence-transformers/all-MiniLM-L6-v2")
 
 
 @lru_cache(maxsize=1)
 def load_faiss_index():
+    import faiss
+
     return faiss.read_index(str(INDEX_PATH))
 
 
@@ -316,7 +317,11 @@ def fts_search_ids(conn, query, limit=500):
 
 
 def semantic_search_ids(conn, model, index, card_ids, query, k=200):
-    embedding = model.encode([query], normalize_embeddings=True).astype(np.float32)
+    import numpy as np
+
+    embedding = np.array(list(model.embed([query])), dtype=np.float32)
+    norms = np.linalg.norm(embedding, axis=1, keepdims=True)
+    embedding = embedding / np.clip(norms, a_min=1e-12, a_max=None)
     scores, indices = index.search(embedding, k)
 
     results = []
@@ -335,9 +340,9 @@ def semantic_search_ids(conn, model, index, card_ids, query, k=200):
 
 def hybrid_search(
     conn,
-    model,
-    index,
-    card_ids,
+    model=None,
+    index=None,
+    card_ids=None,
     filters=None,
     fts=None,
     semantic=None,
@@ -369,6 +374,9 @@ def hybrid_search(
         """
         params = list(candidate_ids) + [limit]
         return conn.execute(sql, params).fetchall()
+
+    if model is None or index is None or card_ids is None:
+        raise ValueError("Semantic search requires the embedding model, FAISS index, and card ID mapping.")
 
     semantic_results = semantic_search_ids(
         conn,
@@ -490,10 +498,6 @@ def generate_cards_answer(query: str, results, answer_model: str = ANSWER_MODEL)
 def cards_rag(query: str, result_limit: int = 10, answer_model: str = ANSWER_MODEL):
     conn = get_conn()
     try:
-        model = load_embedding_model()
-        index = load_faiss_index()
-        card_ids = load_card_ids()
-
         plan, planner = create_search_plan(query, return_metadata=True)
         if not plan.in_scope:
             reply = plan.out_of_scope_reply or OUT_OF_SCOPE_REPLY
@@ -592,6 +596,12 @@ def cards_rag(query: str, result_limit: int = 10, answer_model: str = ANSWER_MOD
                         "grouped_results": buckets,
                     }
 
+        model = index = card_ids = None
+        if plan.semantic is not None:
+            model = load_embedding_model()
+            index = load_faiss_index()
+            card_ids = load_card_ids()
+
         results = hybrid_search(
             conn=conn,
             model=model,
@@ -605,6 +615,10 @@ def cards_rag(query: str, result_limit: int = 10, answer_model: str = ANSWER_MOD
         retrieval_strategy = "planned"
 
         if not results:
+            if model is None or index is None or card_ids is None:
+                model = load_embedding_model()
+                index = load_faiss_index()
+                card_ids = load_card_ids()
             results = hybrid_search(
                 conn=conn,
                 model=model,

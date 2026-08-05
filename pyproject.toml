@@ -6,12 +6,9 @@ readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     "faiss-cpu>=1.14.3",
-    "jupyter>=1.1.1",
-    "kagglehub[pandas-datasets]>=1.0.2",
     "openai>=2.46.0",
     "pandas>=3.0.3",
     "pydantic>=2.13.4",
-    "python-dotenv>=1.2.2",
-    "sentence-transformers>=5.6.0",
+    "fastembed>=0.7.3",
     "streamlit>=1.60.0",
 ]

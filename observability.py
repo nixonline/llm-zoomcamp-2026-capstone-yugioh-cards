@@ -5,9 +5,6 @@ import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 
-import pandas as pd
-
-
 BASE_DIR = Path(__file__).resolve().parent
 OBSERVABILITY_DB_PATH = BASE_DIR / "observability.db"
 
@@ -222,6 +219,8 @@ def get_summary() -> dict:
 
 
 def load_interactions_df(limit: int | None = None) -> pd.DataFrame:
+    import pandas as pd
+
     init_db()
     conn = get_conn()
     try:
@@ -252,6 +251,8 @@ def load_interactions_df(limit: int | None = None) -> pd.DataFrame:
 
 
 def load_feedback_df(limit: int | None = None) -> pd.DataFrame:
+    import pandas as pd
+
     init_db()
     conn = get_conn()
     try:
