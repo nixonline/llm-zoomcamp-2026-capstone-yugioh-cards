@@ -6,6 +6,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PORT=8080 \
     STREAMLIT_SERVER_HEADLESS=true \
     STREAMLIT_BROWSER_GATHER_USAGE_STATS=false \
+    HF_HOME=/root/.cache/huggingface \
     UV_NO_PROGRESS=1
 
 WORKDIR /app
@@ -14,6 +15,8 @@ RUN pip install --no-cache-dir uv
 
 COPY pyproject.toml uv.lock README.md ./
 RUN uv sync --frozen --no-dev --no-install-project
+
+RUN uv run python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2')"
 
 COPY app.py card_search.py model.py observability.py ./
 COPY cards.db cards_v2.index cards_v2.mapping.json ./
