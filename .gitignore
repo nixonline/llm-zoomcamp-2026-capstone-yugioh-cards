@@ -5,6 +5,8 @@ build/
 dist/
 wheels/
 *.egg-info
+.ipynb_checkpoints/
+.agents/
 
 # Virtual environments
 .venv
@@ -13,6 +15,4 @@ wheels/
 .env
 
 # Generated search artifacts
-cards.db
-*.index
-*.mapping.json
+observability.db
