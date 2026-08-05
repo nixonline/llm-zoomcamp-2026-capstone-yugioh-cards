@@ -303,6 +303,20 @@ def fts_search_ids(conn, query, limit=500):
     if not query:
         return None
 
+    def _normalize_fts_query(value: str) -> str | None:
+        parts = []
+        for part in re.split(r"[,\n\r;]+", value):
+            cleaned = re.sub(r"[^\w\s'-]+", " ", part).strip()
+            if not cleaned:
+                continue
+            if " " in cleaned:
+                cleaned = f'"{cleaned.replace("\"", "\"\"")}"'
+            parts.append(cleaned)
+
+        if not parts:
+            return None
+        return " AND ".join(parts)
+
     sql = """
     SELECT c.id
     FROM cards_fts f
@@ -312,7 +326,13 @@ def fts_search_ids(conn, query, limit=500):
     LIMIT ?
     """
 
-    rows = conn.execute(sql, (query, limit)).fetchall()
+    try:
+        rows = conn.execute(sql, (query, limit)).fetchall()
+    except sqlite3.OperationalError:
+        safe_query = _normalize_fts_query(query)
+        if not safe_query:
+            return None
+        rows = conn.execute(sql, (safe_query, limit)).fetchall()
     return {row["id"] for row in rows}
 
 
