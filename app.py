@@ -3,7 +3,6 @@ from __future__ import annotations
 import time
 import uuid
 
-import pandas as pd
 import streamlit as st
 
 from card_search import cards_rag, get_cards_by_ids
@@ -179,6 +178,8 @@ def render_chat_page() -> None:
 
 
 def _group_by_date(df: pd.DataFrame, value_column: str, freq: str = "D", agg: str = "sum") -> pd.DataFrame:
+    import pandas as pd
+
     if df.empty or "created_at" not in df.columns or value_column not in df.columns:
         return pd.DataFrame()
     temp = df.dropna(subset=["created_at"]).copy()
@@ -203,8 +204,8 @@ def render_monitoring_page() -> None:
         unsafe_allow_html=True,
     )
 
-    interactions = load_interactions_df()
-    feedback = load_feedback_df()
+    interactions = load_interactions_df(limit=500)
+    feedback = load_feedback_df(limit=500)
     summary = get_summary()
 
     total_duration = interactions["duration_seconds"].dropna().mean() if "duration_seconds" in interactions else 0.0

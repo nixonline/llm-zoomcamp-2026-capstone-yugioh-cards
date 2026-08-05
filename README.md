@@ -30,7 +30,7 @@ The app uses a hybrid retrieval flow:
 
 The UI is built with Streamlit and also renders card images from the local database.
 
-The project is currently deployed on [Render](https://llm-zoomcamp-2026-capstone-yugioh-cards.onrender.com).
+The project is currently deployed on [Google CloudRun](https://llm-zoomcamp-2026-capstone-yugioh-cards-480314786960.us-central1.run.app/).
 
 ## Data
 
@@ -211,8 +211,14 @@ gcloud run deploy yugioh-card-chat \
   --platform managed \
   --allow-unauthenticated \
   --port 8080 \
+  --memory 2Gi \
+  --cpu 2 \
+  --concurrency 1 \
+  --min-instances 1 \
   --set-env-vars OPENAI_API_KEY=your_key_here
 ```
+
+If Cloud Run is still showing `512 MiB` in error logs, the service was deployed with the default memory setting instead of the container image size. The app is much more stable with at least `2Gi` on Cloud Run because the retrieval stack can load pandas, Streamlit, and semantic-search dependencies in the same process.
 
 ## Monitoring
 
