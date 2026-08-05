@@ -30,7 +30,7 @@ The app uses a hybrid retrieval flow:
 
 The UI is built with Streamlit and also renders card images from the local database.
 
-The project is currently deployed on [Render]().
+The project is currently deployed on [Render](https://llm-zoomcamp-2026-capstone-yugioh-cards.onrender.com).
 
 ## Data
 
@@ -56,7 +56,7 @@ If you regenerate the knowledge base yourself, keep the three artifacts in the p
 - FAISS
 - Sentence Transformers
 - Docker
-- Google Cloud Run
+- Google Cloud Run/Render
 
 ## Architecture
 
@@ -178,7 +178,23 @@ The container includes:
 - the local card database and index artifacts
 - the lightweight observability database created at runtime
 
-## Deploy to Google Cloud Run
+## Deploy
+
+### Deploy to Render
+
+This project includes a `Dockerfile`, so Render can deploy it as a Docker web service.
+
+Suggested setup:
+
+1. Connect the GitHub repository to Render.
+2. Create a new **Web Service**.
+3. Let Render detect the `Dockerfile`.
+4. Set `OPENAI_API_KEY` as a Render environment variable.
+5. Deploy from the `main` branch.
+
+If you use the Git-connected deploy flow, Render will rebuild and redeploy automatically whenever `main` is updated, unless auto-deploy is disabled in the service settings.
+
+### Deploy to Google Cloud Run
 
 One possible flow:
 
@@ -219,7 +235,7 @@ observability.py    # local logging and feedback storage
 cards.db            # SQLite knowledge base
 cards_v2.index      # FAISS vector index
 cards_v2.mapping.json  # index-to-card-id mapping
-Dockerfile          # Cloud Run container image
+Dockerfile          # Container image for Render / Cloud Run
 ```
 
 ## Notes
