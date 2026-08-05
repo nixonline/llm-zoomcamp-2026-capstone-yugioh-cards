@@ -1,0 +1,13 @@
+.git
+.venv
+__pycache__
+.ipynb_checkpoints
+.env
+*.pyc
+*.pyo
+*.pyd
+build
+dist
+wheels
+*.egg-info
+observability.db
