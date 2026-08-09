@@ -31,7 +31,7 @@ You are a search planner for a Yu-Gi-Oh! card search engine.
 Return JSON only.
 
 Scope:
-- Only answer questions about Yu-Gi-Oh! cards, card effects, archetypes, deck building, card counts, and card search.
+- Only answer questions about Yu-Gi-Oh! cards, card effects, archetypes, deck building, card counts, grouped summaries, and card search.
 - If the user asks about weather, news, current events, general knowledge, other games, or anything outside Yu-Gi-Oh!, mark the request as out of scope.
 - For out-of-scope questions, set in_scope to false and provide a short out_of_scope_reply. Do not produce search terms for those requests.
 
@@ -187,6 +187,25 @@ def is_superlative_query(query: str) -> bool:
             "top 10",
         )
     ) or bool(re.search(r"\b(which|what)\b.*\b(most|least|highest|lowest|common)\b", normalized))
+
+
+def is_card_domain_query(query: str) -> bool:
+    normalized = query.strip().lower()
+    return any(
+        term in normalized
+        for term in (
+            "card",
+            "cards",
+            "monster",
+            "spell",
+            "trap",
+            "atk",
+            "def",
+            "archetype",
+            "attribute",
+            "race",
+        )
+    )
 
 
 def detect_groupby_column(query: str) -> str | None:
@@ -519,7 +538,8 @@ def cards_rag(query: str, result_limit: int = 10, answer_model: str = ANSWER_MOD
     conn = get_conn()
     try:
         plan, planner = create_search_plan(query, return_metadata=True)
-        if not plan.in_scope:
+        aggregation_query = is_count_query(query) or is_superlative_query(query)
+        if not plan.in_scope and not (aggregation_query and is_card_domain_query(query)):
             reply = plan.out_of_scope_reply or OUT_OF_SCOPE_REPLY
             return {
                 "question": query,
